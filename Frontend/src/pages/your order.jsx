@@ -238,22 +238,29 @@ export default function Yourorder(){
             setOrdersLoading(false);
         }
     }
-    async function remove( bookId) {
-            try {
-            const updatedCart = await removeFromCart(
-                currentUser.id,
-                bookId
-            );
+    async function remove(bookId) {
+        try {
 
-            setCartBooks(updatedCart);
+            await removeFromCart(currentUser.id, bookId);
 
-            const newTotalPages = Math.ceil( updatedCart.length / booksPerPage ); 
-            if ( newTotalPages === 0 ) { setCartPage(1); } 
-            else if ( cartPage > newTotalPages ) { setCartPage( newTotalPages ); }
+            const updatedCart = await getCart(currentUser.id);
+
+            const safeCart = Array.isArray(updatedCart) ? updatedCart : [];
+
+            setCartBooks(safeCart);
+
+            // Update pagination
+            const newTotalPages = Math.ceil(safeCart.length / booksPerPage);
+
+            if (newTotalPages === 0) {
+                setCartPage(1);
+            } else if (cartPage > newTotalPages) {
+                setCartPage(newTotalPages);
+            }
+
         } catch (error) {
             console.error("Error removing book:", error);
         }
-    
     }
     function addUpPrice(){
         if(cartBooks.length === 0){
