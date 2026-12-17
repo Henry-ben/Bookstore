@@ -41,192 +41,197 @@ export default function Yourorder(){
     const totalOrderPages = Math.ceil( orders.length / ordersPerPage );
 
 
-    async function download(order) {
-    try {
-        const response = await axios.get(
-            `${apiUrl}/api/settings`,
-            {
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem("currentToken")}`
-                }
-            }
-        );
-
-        const settings = response.data;
-
-        const doci = new jsPDF();
-
-
-        doci.setFontSize(20);
-        doci.setFont("helvetica", "bold");
-        doci.text(settings.businessName, 105, 20, {
-            align: "center"
-        });
-
-        doci.setFontSize(10);
-        doci.setFont("helvetica", "normal");
-
-        doci.text(settings.businessAddress, 105, 28, {
-            align: "center"
-        });
-
-        doci.text(
-            `${settings.businessPhone} | ${settings.businessEmail}`,
-            105,
-            34,
-            { align: "center" }
-        );
-
-
     
+    async function download(order) {
+        try {
+            const response = await axios.get(
+                `${apiUrl}/api/settings`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${localStorage.getItem("currentToken")}`
+                    }
+                }
+            );
 
-        doci.setFontSize(16);
-        doci.setFont("helvetica", "bold");
+            const settings = response.data;
+            const doc = new jsPDF();
 
-        doci.text("RECEIPT", 105, 48, {
-            align: "center"
-        });
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const margin = 14;
 
+            const formatMoney = (amount) =>
+                `NGN ${Number(amount || 0).toLocaleString("en-NG", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                })}`;
 
-        doci.setFontSize(10);
-        doci.setFont("helvetica", "normal");
+            // BRAND HEADER
+            doc.setFillColor(32, 31, 35);
+            doc.roundedRect(14, 14, pageWidth - 28, 48, 3, 3, "F");
 
-        doci.text(
-            `Reference: ${order.reference}`,
-            20,
-            60
-        );
+            doc.setTextColor(255, 255, 255);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(20);
 
-        doci.text(
-            `Date: ${order.date}`,
-            20,
-            67
-        );
+            doc.text(
+                settings.businessName || "EPP STORE",
+                22,
+                29
+            );
 
-        doci.text(
-            `Status: ${order.status}`,
-            20,
-            74
-        );
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9);
+            doc.setTextColor(220, 220, 220);
 
+            doc.text(
+                settings.businessAddress || "",
+                22,
+                39
+            );
 
-        
+            doc.text(
+                `${settings.businessPhone || ""} | ${settings.businessEmail || ""}`,
+                22,
+                47
+            );
 
-        doci.setFont("helvetica", "bold");
+            // ORANGE RECEIPT LABEL
+            doc.setFillColor(245, 158, 11);
+            doc.roundedRect(pageWidth - 66, 20, 44, 13, 2, 2, "F");
 
-        doci.text("CUSTOMER", 130, 60);
+            doc.setTextColor(32, 31, 35);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
 
-        doci.setFont("helvetica", "normal");
+            doc.text("RECEIPT", pageWidth - 44, 28.5, {
+                align: "center"
+            });
 
-        doci.text(
-            order.customerName,
-            130,
-            67
-        );
+            // ORDER INFORMATION
+            doc.setTextColor(32, 31, 35);
+            doc.setFontSize(11);
+            doc.setFont("helvetica", "bold");
 
-        doci.text(
-            order.customerPhone,
-            130,
-            74
-        );
+            doc.text("ORDER DETAILS", margin, 77);
+            doc.text("CUSTOMER DETAILS", 110, 77);
 
+            doc.setDrawColor(230, 230, 230);
+            doc.line(margin, 81, pageWidth - margin, 81);
 
-        
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9);
+            doc.setTextColor(90, 90, 90);
 
-        autoTable(doci, {
-            startY: 85,
+            doc.text(`Reference: ${order.reference || ""}`, margin, 90);
+            doc.text(`Date: ${order.date || ""}`, margin, 97);
+            doc.text(`Status: ${order.status || ""}`, margin, 104);
 
-            head: [
-                ["Book", "Qty", "Unit Price", "Total"]
-            ],
+            doc.text(order.customerName || "", 110, 90);
+            doc.text(order.customerPhone || "", 110, 97);
 
-            body: order.books.map(book => [
-                book.title,
-                book.quantity,
-                `₦${Number(book.price).toFixed(2)}`,
-                `₦${(
-                    Number(book.price) *
-                    Number(book.quantity)
-                ).toFixed(2)}`
-            ]),
+            // BOOKS TABLE
+            autoTable(doc, {
+                startY: 115,
 
-            theme: "grid",
-
-            styles: {
-                fontSize: 10,
-                cellPadding: 4
-            },
-
-            headStyles: {
-                fontStyle: "bold",
-                halign: "center"
-            },
-
-            columnStyles: {
-                0: {
-                    cellWidth: 75
+                margin: {
+                    left: margin,
+                    right: margin
                 },
 
-                1: {
-                    cellWidth: 20,
+                head: [
+                    ["Book", "Qty", "Unit Price", "Total"]
+                ],
+
+                body: (order.books || []).map(book => [
+                    book.title || "",
+                    book.quantity,
+                    formatMoney(book.price),
+                    formatMoney(
+                        Number(book.price) * Number(book.quantity)
+                    )
+                ]),
+
+                theme: "grid",
+
+                styles: {
+                    font: "helvetica",
+                    fontSize: 9,
+                    cellPadding: 5,
+                    textColor: [50, 50, 50],
+                    lineColor: [225, 225, 225],
+                    lineWidth: 0.2
+                },
+
+                headStyles: {
+                    fillColor: [245, 158, 11],
+                    textColor: [32, 31, 35],
+                    fontStyle: "bold",
                     halign: "center"
                 },
 
-                2: {
-                    cellWidth: 35,
-                    halign: "right"
-                },
-
-                3: {
-                    cellWidth: 35,
-                    halign: "right"
+                columnStyles: {
+                    0: { cellWidth: 82 },
+                    1: { cellWidth: 18, halign: "center" },
+                    2: { cellWidth: 38, halign: "right" },
+                    3: { cellWidth: 38, halign: "right" }
                 }
+            });
+
+            // TOTAL
+            let totalY = doc.lastAutoTable.finalY + 12;
+
+            if (totalY + 35 > pageHeight - 15) {
+                doc.addPage();
+                totalY = 25;
             }
-        });
 
+            doc.setFillColor(32, 31, 35);
+            doc.roundedRect(
+                105,
+                totalY,
+                pageWidth - 119,
+                20,
+                2,
+                2,
+                "F"
+            );
 
+            doc.setTextColor(255, 255, 255);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
 
+            doc.text(
+                `TOTAL: ${formatMoney(order.totalPrice)}`,
+                pageWidth - 20,
+                totalY + 12.5,
+                { align: "right" }
+            );
 
-        const finalY = doci.lastAutoTable.finalY;
+            // FOOTER
+            const footerY = totalY + 32;
 
-        doci.setFontSize(13);
-        doci.setFont("helvetica", "bold");
+            doc.setTextColor(110, 110, 110);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9);
 
-        doci.text(
-            `Grand Total: ₦${Number(order.totalPrice).toFixed(2)}`,
-            190,
-            finalY + 15,
-            {
-                align: "right"
-            }
-        );
+            doc.text(
+                settings.receiptFooter || "Thank you for shopping with us!",
+                pageWidth / 2,
+                footerY,
+                {
+                    align: "center",
+                    maxWidth: pageWidth - 30
+                }
+            );
 
+            doc.save(`Receipt-${order.reference}.pdf`);
 
-        
-
-        doci.setFontSize(10);
-        doci.setFont("helvetica", "normal");
-
-        doci.text(
-            settings.receiptFooter,
-            105,
-            finalY + 30,
-            {
-                align: "center"
-            }
-        );
-
-        doci.save(
-            `Receipt-${order.reference}.pdf`
-        );
-
-    } catch (error) {
-        console.error(
-            "Error Creating pdf:",
-            error
-        );
+        } catch (error) {
+            console.error("Error Creating pdf:", error);
+        }
     }
-}
+
 
 
     async function fetchOrders() {
