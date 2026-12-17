@@ -4,7 +4,7 @@ import {authenticateToken, allowAdmin } from "../middleware/authMiddleware.js";
 
 const settingRouter = express.Router();
 
-settingRouter.get("/", authenticateToken, allowAdmin, getSettings);
+settingRouter.get("/", authenticateToken,  getSettings);
 settingRouter.put("/", authenticateToken, allowAdmin, updateSettings);
 
 export default settingRouter;
