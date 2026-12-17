@@ -56,6 +56,17 @@ export default function Yourorder(){
             const settings = response.data;
             const doc = new jsPDF();
 
+            let logo = null;
+
+            try {
+                logo = new Image();
+                logo.src = "/phone%20logo.png";
+                await logo.decode();
+            }catch (error) {
+                console.warn("Could not load EPP logo:", error);
+                logo = null;
+            }
+
             const pageWidth = doc.internal.pageSize.getWidth();
             const pageHeight = doc.internal.pageSize.getHeight();
             const margin = 14;
@@ -70,13 +81,17 @@ export default function Yourorder(){
             doc.setFillColor(32, 31, 35);
             doc.roundedRect(14, 14, pageWidth - 28, 48, 3, 3, "F");
 
+            if (logo) {
+                doc.addImage(logo, "PNG", 20, 20, 28, 28);
+            }
+
             doc.setTextColor(255, 255, 255);
             doc.setFont("helvetica", "bold");
             doc.setFontSize(20);
 
             doc.text(
                 settings.businessName || "EPP STORE",
-                22,
+                54,
                 29
             );
 
@@ -86,13 +101,13 @@ export default function Yourorder(){
 
             doc.text(
                 settings.businessAddress || "",
-                22,
+                54,
                 39
             );
 
             doc.text(
                 `${settings.businessPhone || ""} | ${settings.businessEmail || ""}`,
-                22,
+                54,
                 47
             );
 
