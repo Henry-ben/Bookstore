@@ -6,11 +6,11 @@ export async function getSettings(req, res) {
     try {
         const result = await pool.query(`SELECT 
             id,
-            businessName,
-            businessEmail,
-            businessPhone,
-            businessAddress,
-            receiptFooter
+            business_name,
+            business_email,
+            business_phone,
+            business_address,
+            receipt_footer
             FROM settings
           WHERE id = 1`
         );
