@@ -44,7 +44,12 @@ export default function Yourorder(){
     async function download(order) {
     try {
         const response = await axios.get(
-            `${apiUrl}/api/settings`
+            `${apiUrl}/api/settings`,
+            {
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem("currentToken")}`
+                }
+            }
         );
 
         const settings = response.data;
